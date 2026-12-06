@@ -197,6 +197,7 @@ button{cursor:pointer;border:0}
  <div class="playerLayout">
   <div>
    <iframe id="playerFrame" class="playerFrame"
+    sandbox="allow-scripts allow-same-origin allow-presentation"
     allow="autoplay; encrypted-media; picture-in-picture"
     allowfullscreen
     referrerpolicy="strict-origin-when-cross-origin">
@@ -535,7 +536,7 @@ async function addVideo(){
  let thumbnail="https://img.youtube.com/vi/"+id+"/hqdefault.jpg";
 
  try{
-  if(API_KEY!=="YOUR_API_KEY_HERE"){
+  if(API_KEY && API_KEY!=="YOUR_API_KEY_HERE"){
    const r=await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&id="+
     encodeURIComponent(id)+"&key="+encodeURIComponent(API_KEY));
    const d=await r.json();
@@ -564,7 +565,7 @@ async function addVideo(){
 async function addChannel(){
  const input=document.getElementById("channelUrl").value.trim();
  if(!input){alert("চ্যানেল URL দিন");return;}
- if(API_KEY==="YOUR_API_KEY_HERE"){
+ if(!API_KEY || API_KEY==="YOUR_API_KEY_HERE"){
   message("আগে API Key বসান");
   return;
  }
