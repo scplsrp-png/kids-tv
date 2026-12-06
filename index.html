@@ -1,0 +1,650 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kids TV</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0f0f0f;color:#f1f1f1;
+ font-family:Arial,sans-serif
+}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.topbar{
+ height:58px;background:#0f0f0f;
+ display:flex;align-items:center;gap:14px;
+ padding:0 16px;position:sticky;top:0;z-index:10
+}
+.logo{font-size:21px;font-weight:bold;color:white;white-space:nowrap}
+.logo span{color:#ff3333}
+.searchArea{display:flex;max-width:600px;flex:1;margin:auto}
+.searchArea input{
+ flex:1;min-width:0;background:#121212;color:white;
+ border:1px solid #444;border-radius:22px 0 0 22px;
+ padding:11px 16px;outline:none
+}
+.searchArea button{
+ background:#292929;color:white;padding:0 20px;
+ border-radius:0 22px 22px 0
+}
+.adminTop{
+ background:#272727;color:white;border-radius:20px;
+ padding:10px 15px
+}
+.layout{display:flex}
+.sidebar{
+ width:210px;position:fixed;top:58px;bottom:0;
+ padding:12px 10px;background:#0f0f0f;
+ overflow:auto
+}
+.navitem{
+ padding:13px 14px;border-radius:10px;
+ margin-bottom:5px;cursor:pointer;font-size:14px
+}
+.navitem.active,.navitem:hover{background:#272727}
+.main{
+ margin-left:210px;width:calc(100% - 210px);
+ padding:16px 22px 80px
+}
+.chips{
+ display:flex;gap:10px;overflow:auto;
+ padding:0 0 18px;white-space:nowrap
+}
+.chip{
+ background:#272727;color:white;padding:9px 16px;
+ border-radius:8px
+}
+.chip.active{background:white;color:#111}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+ gap:22px 15px
+}
+.videoCard{cursor:pointer;min-width:0}
+.thumb{
+ width:100%;aspect-ratio:16/9;object-fit:cover;
+ border-radius:12px;background:#252525;display:block
+}
+.videoInfo{display:flex;gap:10px;padding-top:9px}
+.channelIcon{
+ width:36px;height:36px;flex-shrink:0;
+ background:#333;border-radius:50%;
+ display:grid;place-items:center;font-weight:bold
+}
+.videoTitle{
+ font-size:14px;font-weight:bold;line-height:1.45;
+ margin:0 0 6px
+}
+.videoMeta{font-size:12px;color:#aaa;line-height:1.6}
+#playerPage{display:none}
+.playerLayout{
+ display:grid;grid-template-columns:minmax(0,1fr) 350px;
+ gap:20px
+}
+.playerFrame{
+ width:100%;aspect-ratio:16/9;background:black;
+ border:0;border-radius:12px
+}
+.backBtn,.actionBtn{
+ background:#272727;color:white;padding:10px 15px;
+ border-radius:20px;margin:8px 0
+}
+.playerTitle{font-size:20px;margin:14px 0}
+.playerChannel{
+ display:flex;align-items:center;gap:10px;
+ margin:12px 0
+}
+.likeBtn{background:#272727;color:white;border-radius:20px;padding:10px 16px}
+.relatedTitle{font-size:17px}
+.relatedCard{
+ display:flex;gap:10px;margin:12px 0;cursor:pointer
+}
+.relatedCard img{
+ width:145px;aspect-ratio:16/9;object-fit:cover;
+ border-radius:8px
+}
+.relatedCard p{font-size:13px;margin:2px 0;line-height:1.4}
+.bottomNav{
+ display:none;position:fixed;bottom:0;left:0;right:0;
+ background:#151515;border-top:1px solid #333;
+ z-index:20;justify-content:space-around;padding:9px 0
+}
+.bottomNav button{
+ color:white;background:transparent;font-size:11px;
+ display:flex;flex-direction:column;align-items:center;gap:4px
+}
+.bottomNav b{font-size:19px}
+#adminModal{
+ display:none;position:fixed;inset:0;background:#000b;
+ z-index:50;overflow:auto;padding:20px
+}
+.adminBox{
+ max-width:480px;margin:35px auto;background:#202020;
+ padding:20px;border-radius:14px
+}
+.adminBox input{
+ width:100%;padding:12px;margin:7px 0;
+ background:#111;color:white;border:1px solid #444;
+ border-radius:7px
+}
+.redBtn{background:#ff3030;color:white;padding:11px 16px;border-radius:8px}
+.grayBtn{background:#333;color:white;padding:10px 14px;border-radius:8px}
+#adminMessage{color:#ffd36a;font-size:13px}
+.hidden{display:none!important}
+.empty{text-align:center;color:#aaa;padding:35px}
+@media(max-width:750px){
+ .sidebar{display:none}
+ .main{margin-left:0;width:100%;padding:12px 12px 85px}
+ .topbar{padding:0 10px;gap:8px}
+ .logo{font-size:18px}
+ .adminTop{font-size:12px;padding:9px}
+ .searchArea input{padding:9px;width:80px}
+ .searchArea button{padding:0 12px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 10px}
+ .videoTitle{font-size:13px}
+ .playerLayout{display:block}
+ .relatedTitle{margin-top:22px}
+ .bottomNav{display:flex}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+ <div class="logo">▶ <span>Kids</span> TV</div>
+
+ <div class="searchArea">
+  <input id="searchInput" placeholder="ভিডিও খুঁজুন">
+  <button onclick="searchVideos()">🔍</button>
+ </div>
+
+ <button class="adminTop" onclick="openAdmin()">Admin</button>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+ <div class="navitem active" onclick="showSection('home',this)">🏠 Home</div>
+ <div class="navitem" onclick="showSection('shorts',this)">▶ Shorts</div>
+ <div class="navitem" onclick="showSection('subscriptions',this)">📺 Subscriptions</div>
+ <hr style="border-color:#333">
+ <div class="navitem" onclick="showSection('library',this)">📚 Library</div>
+ <div class="navitem" onclick="showSection('liked',this)">👍 Liked videos</div>
+</aside>
+
+<main class="main">
+
+<section id="homePage">
+ <div class="chips">
+  <button class="chip active" onclick="filterCategory('all',this)">সব</button>
+  <button class="chip" onclick="filterCategory('music',this)">গান</button>
+  <button class="chip" onclick="filterCategory('cartoon',this)">কার্টুন</button>
+  <button class="chip" onclick="filterCategory('learning',this)">শিক্ষামূলক</button>
+ </div>
+ <h3 id="sectionTitle">আপনার জন্য</h3>
+ <div id="videoGrid" class="grid"></div>
+ <div id="emptyMessage" class="empty"></div>
+</section>
+
+<section id="playerPage">
+ <button class="backBtn" onclick="goHome()">← Back</button>
+
+ <div class="playerLayout">
+  <div>
+   <iframe id="playerFrame" class="playerFrame"
+    allow="autoplay; encrypted-media; picture-in-picture"
+    allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin">
+   </iframe>
+
+   <h2 class="playerTitle" id="playingTitle"></h2>
+
+   <div class="playerChannel">
+    <div class="channelIcon">K</div>
+    <div style="flex:1">
+     <b id="playingChannel">Kids TV</b>
+     <div class="videoMeta">ভিডিও চ্যানেল</div>
+    </div>
+    <button class="likeBtn" id="likeButton" onclick="toggleLike()">👍 Like</button>
+   </div>
+
+   <div class="videoMeta" id="playingDescription">
+    Kids TV-তে স্বাগতম।
+   </div>
+  </div>
+
+  <div>
+   <h3 class="relatedTitle">পরবর্তী ভিডিও</h3>
+   <div id="relatedVideos"></div>
+  </div>
+ </div>
+</section>
+
+</main>
+</div>
+
+<nav class="bottomNav">
+ <button onclick="showSection('home')"><b>⌂</b>Home</button>
+ <button onclick="showSection('shorts')"><b>▶</b>Shorts</button>
+ <button onclick="showSection('subscriptions')"><b>▣</b>Subscriptions</button>
+ <button onclick="showSection('library')"><b>▤</b>Library</button>
+</nav>
+
+<!-- ADMIN -->
+<div id="adminModal">
+ <div class="adminBox">
+  <div style="display:flex;justify-content:space-between">
+   <h2>Admin Panel</h2>
+   <button class="grayBtn" onclick="closeAdmin()">✕</button>
+  </div>
+
+  <div id="adminLogin">
+   <input id="pinInput" type="password" placeholder="Admin PIN">
+   <button class="redBtn" onclick="loginAdmin()">Login</button>
+  </div>
+
+  <div id="adminTools" class="hidden">
+   <hr>
+   <h3>নতুন ভিডিও যোগ</h3>
+   <input id="videoUrl" placeholder="YouTube ভিডিও লিংক">
+   <input id="channelName" placeholder="চ্যানেলের নাম">
+   <select id="videoCategory">
+    <option value="all">সাধারণ</option>
+    <option value="music">গান</option>
+    <option value="cartoon">কার্টুন</option>
+    <option value="learning">শিক্ষামূলক</option>
+   </select>
+   <button class="redBtn" onclick="addVideo()">ভিডিও যোগ করুন</button>
+
+   <hr>
+   <h3>YouTube চ্যানেল যোগ</h3>
+   <input id="channelUrl" placeholder="Channel URL অথবা @Handle">
+   <button class="redBtn" onclick="addChannel()">চ্যানেল থেকে ভিডিও যোগ</button>
+
+   <p id="adminMessage"></p>
+   <hr>
+   <button class="grayBtn" onclick="logoutAdmin()">Logout</button>
+   <button class="grayBtn" onclick="clearVideos()">সব ভিডিও মুছুন</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const API_KEY = "AIzaSyB4HzTTMnpVFqHzXs55O_blPlEvMohn7Vg";
+const ADMIN_PIN = "1234";
+const STORAGE_KEY = "kidsTVVideos";
+const LIKE_KEY = "kidsTVLikes";
+
+let videos = [];
+let likes = [];
+let currentIndex = -1;
+let adminLoggedIn = false;
+let currentSection = "home";
+let currentCategory = "all";
+
+try{
+ videos = JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+ if(!Array.isArray(videos)) videos=[];
+ likes = JSON.parse(localStorage.getItem(LIKE_KEY)||"[]");
+ if(!Array.isArray(likes)) likes=[];
+}catch(e){videos=[];likes=[];}
+
+function saveVideos(){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(videos));
+}
+function saveLikes(){
+ localStorage.setItem(LIKE_KEY,JSON.stringify(likes));
+}
+
+function extractVideoID(url){
+ try{
+  const u=new URL(url);
+  if(u.hostname.includes("youtu.be")) return u.pathname.split("/")[1];
+  if(u.searchParams.get("v")) return u.searchParams.get("v");
+  const p=u.pathname.split("/");
+  const i=p.findIndex(x=>["embed","shorts","live"].includes(x));
+  if(i>=0)return p[i+1];
+ }catch(e){}
+ return null;
+}
+
+function showSection(section,element){
+ currentSection=section;
+ document.getElementById("homePage").style.display="block";
+ document.getElementById("playerPage").style.display="none";
+ document.getElementById("playerFrame").src="";
+ document.getElementById("sectionTitle").textContent={
+  home:"আপনার জন্য",
+  shorts:"Shorts",
+  subscriptions:"Subscriptions",
+  library:"আপনার Library",
+  liked:"Liked Videos"
+ }[section]||"ভিডিও";
+
+ document.querySelectorAll(".navitem").forEach(x=>x.classList.remove("active"));
+ if(element)element.classList.add("active");
+
+ currentCategory="all";
+ renderVideos();
+ window.scrollTo(0,0);
+}
+
+function filterCategory(category,button){
+ currentCategory=category;
+ document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
+ button.classList.add("active");
+ renderVideos();
+}
+
+function searchVideos(){
+ renderVideos();
+}
+
+document.getElementById("searchInput").addEventListener("input",renderVideos);
+
+function renderVideos(){
+ const grid=document.getElementById("videoGrid");
+ const search=document.getElementById("searchInput").value.toLowerCase();
+ grid.innerHTML="";
+
+ let list=videos.map((v,i)=>({...v,index:i}));
+
+ if(currentSection==="liked"){
+  list=list.filter(v=>likes.includes(v.id));
+ }
+ if(currentCategory!=="all"){
+  list=list.filter(v=>v.category===currentCategory);
+ }
+ if(search){
+  list=list.filter(v=>(v.title+" "+(v.channel||"")).toLowerCase().includes(search));
+ }
+
+ document.getElementById("emptyMessage").textContent=
+  list.length?"":"এখানে এখনো কোনো ভিডিও নেই।";
+
+ list.forEach(v=>{
+  const card=document.createElement("article");
+  card.className="videoCard";
+
+  const img=document.createElement("img");
+  img.className="thumb";
+  img.src=v.thumbnail||"https://img.youtube.com/vi/"+v.id+"/hqdefault.jpg";
+
+  const info=document.createElement("div");
+  info.className="videoInfo";
+
+  const icon=document.createElement("div");
+  icon.className="channelIcon";
+  icon.textContent=(v.channel||"K").charAt(0).toUpperCase();
+
+  const details=document.createElement("div");
+  const title=document.createElement("p");
+  title.className="videoTitle";
+  title.textContent=v.title||"YouTube Video";
+
+  const meta=document.createElement("div");
+  meta.className="videoMeta";
+  meta.textContent=(v.channel||"Kids TV")+" · Kids TV";
+
+  details.append(title,meta);
+  info.append(icon,details);
+  card.append(img,info);
+
+  card.onclick=()=>playVideo(v.index);
+  grid.append(card);
+
+  if(adminLoggedIn){
+   const del=document.createElement("button");
+   del.className="grayBtn";
+   del.textContent="মুছুন";
+   del.style.marginTop="6px";
+   del.onclick=(e)=>{
+    e.stopPropagation();
+    deleteVideo(v.index);
+   };
+   card.append(del);
+  }
+ });
+}
+
+function playVideo(index){
+ if(index<0||index>=videos.length)return;
+ currentIndex=index;
+ const v=videos[index];
+
+ document.getElementById("homePage").style.display="none";
+ document.getElementById("playerPage").style.display="block";
+ document.getElementById("playingTitle").textContent=v.title||"ভিডিও";
+ document.getElementById("playingChannel").textContent=v.channel||"Kids TV";
+ document.getElementById("playingDescription").textContent=
+  "Kids TV-এর নির্বাচিত ভিডিও।";
+
+ document.getElementById("playerFrame").src=
+  "https://www.youtube-nocookie.com/embed/"+encodeURIComponent(v.id)+
+  "?autoplay=1&rel=0&playsinline=1";
+
+ updateLikeButton();
+ renderRelated();
+
+ if(location.hash!=="#player"){
+  history.pushState({page:"player"},"","#player");
+ }
+ window.scrollTo(0,0);
+}
+
+function renderRelated(){
+ const box=document.getElementById("relatedVideos");
+ box.innerHTML="";
+ videos.forEach((v,i)=>{
+  if(i===currentIndex)return;
+  const item=document.createElement("div");
+  item.className="relatedCard";
+
+  const img=document.createElement("img");
+  img.src=v.thumbnail||"https://img.youtube.com/vi/"+v.id+"/hqdefault.jpg";
+
+  const p=document.createElement("p");
+  p.textContent=v.title||"ভিডিও";
+
+  item.append(img,p);
+  item.onclick=()=>playVideo(i);
+  box.append(item);
+ });
+}
+
+function goHome(){
+ if(location.hash==="#player"){
+  history.back();
+ }else{
+  showHomePage();
+ }
+}
+
+function showHomePage(){
+ document.getElementById("playerFrame").src="";
+ document.getElementById("playerPage").style.display="none";
+ document.getElementById("homePage").style.display="block";
+ window.scrollTo(0,0);
+ renderVideos();
+}
+
+window.addEventListener("popstate",()=>{
+ if(document.getElementById("playerPage").style.display==="block"){
+  showHomePage();
+ }
+});
+
+function toggleLike(){
+ if(currentIndex<0)return;
+ const id=videos[currentIndex].id;
+ if(likes.includes(id)){
+  likes=likes.filter(x=>x!==id);
+ }else{
+  likes.push(id);
+ }
+ saveLikes();
+ updateLikeButton();
+}
+
+function updateLikeButton(){
+ if(currentIndex<0)return;
+ const id=videos[currentIndex].id;
+ document.getElementById("likeButton").textContent=
+  likes.includes(id)?"👍 Liked":"👍 Like";
+}
+
+function openAdmin(){
+ document.getElementById("adminModal").style.display="block";
+}
+function closeAdmin(){
+ document.getElementById("adminModal").style.display="none";
+}
+function loginAdmin(){
+ if(document.getElementById("pinInput").value===ADMIN_PIN){
+  adminLoggedIn=true;
+  document.getElementById("adminLogin").classList.add("hidden");
+  document.getElementById("adminTools").classList.remove("hidden");
+  renderVideos();
+  message("Admin Login সফল");
+ }else alert("ভুল PIN!");
+}
+function logoutAdmin(){
+ adminLoggedIn=false;
+ document.getElementById("adminLogin").classList.remove("hidden");
+ document.getElementById("adminTools").classList.add("hidden");
+ document.getElementById("pinInput").value="";
+ renderVideos();
+}
+function message(t){
+ document.getElementById("adminMessage").textContent=t;
+}
+
+async function addVideo(){
+ const url=document.getElementById("videoUrl").value.trim();
+ const id=extractVideoID(url);
+ if(!id){alert("সঠিক YouTube লিংক দিন");return;}
+ if(videos.some(v=>v.id===id)){alert("ভিডিওটি আগে থেকেই আছে");return;}
+
+ message("ভিডিও লোড হচ্ছে...");
+ let title="YouTube Video";
+ let thumbnail="https://img.youtube.com/vi/"+id+"/hqdefault.jpg";
+
+ try{
+  if(API_KEY!=="YOUR_API_KEY_HERE"){
+   const r=await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&id="+
+    encodeURIComponent(id)+"&key="+encodeURIComponent(API_KEY));
+   const d=await r.json();
+   if(d.error){message(d.error.message);return;}
+   if(d.items&&d.items.length){
+    title=d.items[0].snippet.title;
+    thumbnail=d.items[0].snippet.thumbnails.high?.url||thumbnail;
+   }
+  }
+ }catch(e){
+  message("ভিডিওর তথ্য আনা যায়নি।");
+  return;
+ }
+
+ videos.unshift({
+  id:id,title:title,thumbnail:thumbnail,
+  channel:document.getElementById("channelName").value.trim()||"Kids TV",
+  category:document.getElementById("videoCategory").value
+ });
+ saveVideos();
+ renderVideos();
+ document.getElementById("videoUrl").value="";
+ message("ভিডিও যোগ হয়েছে!");
+}
+
+async function addChannel(){
+ const input=document.getElementById("channelUrl").value.trim();
+ if(!input){alert("চ্যানেল URL দিন");return;}
+ if(API_KEY==="YOUR_API_KEY_HERE"){
+  message("আগে API Key বসান");
+  return;
+ }
+
+ message("চ্যানেল খোঁজা হচ্ছে...");
+
+ try{
+  const handle=input.match(/@[\w.-]+/);
+  const channelID=input.match(/UC[\w-]{20,}/);
+  let query="";
+
+  if(channelID)query="id="+encodeURIComponent(channelID[0]);
+  else if(handle)query="forHandle="+encodeURIComponent(handle[0]);
+  else{
+   message("Channel URL-এ @Handle অথবা UC Channel ID থাকতে হবে।");
+   return;
+  }
+
+  const cr=await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&"+
+   query+"&key="+encodeURIComponent(API_KEY));
+  const cd=await cr.json();
+
+  if(cd.error){message(cd.error.message);return;}
+  if(!cd.items||!cd.items.length){message("চ্যানেল পাওয়া যায়নি");return;}
+
+  const channel=cd.items[0];
+  const uploads=channel.contentDetails.relatedPlaylists.uploads;
+
+  const pr=await fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId="+
+   encodeURIComponent(uploads)+"&maxResults=50&key="+encodeURIComponent(API_KEY));
+  const pd=await pr.json();
+
+  if(pd.error){message(pd.error.message);return;}
+
+  let count=0;
+  (pd.items||[]).forEach(item=>{
+   const id=item.snippet.resourceId.videoId;
+   if(!videos.some(v=>v.id===id)){
+    const t=item.snippet.thumbnails||{};
+    videos.unshift({
+     id:id,
+     title:item.snippet.title,
+     thumbnail:t.high?.url||t.medium?.url||
+      "https://img.youtube.com/vi/"+id+"/hqdefault.jpg",
+     channel:channel.snippet.title,
+     category:"all"
+    });
+    count++;
+   }
+  });
+
+  saveVideos();
+  renderVideos();
+  message(count+"টি ভিডিও যোগ হয়েছে।");
+  document.getElementById("channelUrl").value="";
+ }catch(e){
+  message("চ্যানেল লোড করা যায়নি।");
+ }
+}
+
+function deleteVideo(index){
+ if(!confirm("ভিডিওটি মুছবেন?"))return;
+ const id=videos[index].id;
+ videos.splice(index,1);
+ likes=likes.filter(x=>x!==id);
+ saveVideos();
+ saveLikes();
+ renderVideos();
+}
+function clearVideos(){
+ if(!confirm("সব ভিডিও মুছে ফেলবেন?"))return;
+ videos=[];
+ likes=[];
+ saveVideos();
+ saveLikes();
+ renderVideos();
+ message("সব ভিডিও মুছে ফেলা হয়েছে");
+}
+
+renderVideos();
+</script>
+</body>
+</html>
